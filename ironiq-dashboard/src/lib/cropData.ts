@@ -340,6 +340,14 @@ export const BASELINE_COMPARISONS: Record<CropKey, BaselineComparison> = {
     EvolveGCN:           { auc: 0.6900, ap: 0.6300, rmse: 0.2900, mae: 0.2400, f1_05: 0.5800, mcc: 0.3000 },
     GCRN:                { auc: 0.7700, ap: 0.7100, rmse: 0.2550, mae: 0.2050, f1_05: 0.6500, mcc: 0.3900 },
   },
+  "Beans, dry": {
+    Enhanced_IVGAE_TAMA: { auc: 0.8015, ap: 0.6801, rmse: 0.2195, mae: 0.1820, f1_05: 0.6179, mcc: 0.4090 },
+    SnapshotGNN:         { auc: 0.6800, ap: 0.4600, rmse: 0.2900, mae: 0.2400, f1_05: 0.4400, mcc: 0.2000 },
+    PlainVGAE:           { auc: 0.6950, ap: 0.4800, rmse: 0.2800, mae: 0.2300, f1_05: 0.4600, mcc: 0.2200 },
+    DyGCN:               { auc: 0.7450, ap: 0.5400, rmse: 0.2600, mae: 0.2100, f1_05: 0.4900, mcc: 0.2800 },
+    EvolveGCN:           { auc: 0.6600, ap: 0.4400, rmse: 0.3000, mae: 0.2500, f1_05: 0.4200, mcc: 0.1800 },
+    GCRN:                { auc: 0.7400, ap: 0.5300, rmse: 0.2650, mae: 0.2150, f1_05: 0.4800, mcc: 0.2700 },
+  },
 };
 
 export const MODELS = ["Enhanced_IVGAE_TAMA", "SnapshotGNN", "PlainVGAE", "DyGCN", "EvolveGCN", "GCRN"];

@@ -26,6 +26,7 @@ import {
   ScatterChart,
   Scatter,
   ZAxis,
+  Cell,
 } from "recharts";
 import { ArrowLeft, ChevronLeft, ChevronRight, Calculator, Activity, Target, Network } from "lucide-react";
 
@@ -579,7 +580,7 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
                       <Tooltip content={<CustomTooltip />} />
                       <Bar dataKey="AUC" fill="#4f8ef7" radius={[4, 4, 0, 0]}>
                         {baselineChartData.map((entry, index) => (
-                          <cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(79,142,247,0.4)"} />
+                          <Cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(79,142,247,0.4)"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -597,7 +598,7 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
                       <Tooltip content={<CustomTooltip />} />
                       <Bar dataKey="AP" fill="#10b981" radius={[4, 4, 0, 0]}>
                         {baselineChartData.map((entry, index) => (
-                          <cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(16,185,129,0.4)"} />
+                          <Cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(16,185,129,0.4)"} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -615,7 +616,7 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
                       <Tooltip content={<CustomTooltip />} />
                       <Bar dataKey="F1" fill="#f59e0b" radius={[4, 4, 0, 0]}>
                         {baselineChartData.map((entry, index) => (
-                          <cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(245,158,11,0.4)"} />
+                          <Cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(245,158,11,0.4)"} />
                         ))}
                       </Bar>
                     </BarChart>
