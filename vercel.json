@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "buildCommand": "cd ironiq-dashboard && npm run build",
+  "outputDirectory": "ironiq-dashboard/.next",
+  "framework": "nextjs",
+  "installCommand": "cd ironiq-dashboard && npm install",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/ironiq-dashboard/$1"
+    }
+  ]
+}
