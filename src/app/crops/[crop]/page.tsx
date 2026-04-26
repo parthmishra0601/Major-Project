@@ -386,7 +386,7 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
                             </div>
                             <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Predicted Trade Volume</span>
                         </div>
-                        <div style={{ fontSize: "3rem", fontWeight: 900, color: "#4f8ef7", letterSpacing: "-0.02em" }}>{predictionResult.vol} <span style={{ fontSize: "1rem", fontWeight: 500, color: "var(--text-muted)" }}>tonnes</span></div>
+                        <div style={{ fontSize: "3rem", fontWeight: 900, color: "#4f8ef7", letterSpacing: "-0.02em" }}>{predictionResult.volume.toLocaleString(undefined, { maximumFractionDigits: 0 })} <span style={{ fontSize: "1rem", fontWeight: 500, color: "var(--text-muted)" }}>tonnes</span></div>
                         <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginTop: 8 }}>Estimated throughput based on node regression features.</p>
                     </div>
                 </div>
