@@ -381,7 +381,7 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
                     </div>
                     <div className="glass-card" style={{ padding: 32, background: "rgba(79, 142, 247, 0.05)", border: "1px solid rgba(79, 142, 247, 0.2)" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-                            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(79, 142, 247, 0.1)", display: "flex", alignItems: "center", justifyCenter: "center" }}>
+                            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(79, 142, 247, 0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                                 <Activity size={20} color="#4f8ef7" />
                             </div>
                             <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Predicted Trade Volume</span>
