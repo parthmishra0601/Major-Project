@@ -2,164 +2,112 @@
 
 import { CROP_SUMMARIES } from "@/lib/cropData";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Zap, Globe, Database } from "lucide-react";
 import { useState } from "react";
 
 export default function CropsPage() {
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<"auc" | "ap" | "f1" | "rmse">("auc");
 
   const filtered = CROP_SUMMARIES
-    .filter((c) => c.crop.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => {
-      if (sort === "rmse") return a.test_rmse - b.test_rmse;
-      if (sort === "ap") return b.test_ap - a.test_ap;
-      if (sort === "f1") return b.f1_at_opt - a.f1_at_opt;
-      return b.test_auc - a.test_auc;
-    });
+    .filter((c) => c.crop.toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <div style={{ minHeight: "100vh", padding: "40px 24px", maxWidth: 1400, margin: "0 auto" }}>
-      <div style={{ marginBottom: 32 }}>
-        <h1 style={{ fontSize: "2.25rem", fontWeight: 800, letterSpacing: "-0.03em", marginBottom: 8 }}>
-          <span className="gradient-text">Crop</span> Analysis
+    <div style={{ minHeight: "100vh", padding: "60px 24px", maxWidth: 1400, margin: "0 auto" }}>
+      <div style={{ marginBottom: 48, textAlign: "center" }}>
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, background: "rgba(79,142,247,0.1)", border: "1px solid rgba(79,142,247,0.2)", borderRadius: 999, padding: "6px 16px", fontSize: "0.8rem", fontWeight: 700, color: "#4f8ef7", marginBottom: 16 }}>
+            <Database size={14} /> MULTI-COMMODITY PREDICTION HUB
+        </div>
+        <h1 style={{ fontSize: "3rem", fontWeight: 900, letterSpacing: "-0.04em", marginBottom: 16 }}>
+          Commodity <span className="gradient-text">Models</span>
         </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: "1rem" }}>
-          Select any commodity to dive into its model performance, hyperparameters, and visualizations.
+        <p style={{ color: "var(--text-secondary)", fontSize: "1.1rem", maxWidth: 700, margin: "0 auto" }}>
+          Select a commodity below to access its live temporal inference engine. 
+          Our models analyze global trade dynamics across 49 countries in real-time.
         </p>
       </div>
 
       {/* Controls */}
-      <div style={{ display: "flex", gap: 12, marginBottom: 28, flexWrap: "wrap" }}>
+      <div style={{ display: "flex", justifyContent: "center", marginBottom: 50 }}>
         <input
           type="text"
-          placeholder="Search crops..."
+          placeholder="Search commodities (e.g. Wheat, Rice...)"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{
-            padding: "10px 16px",
-            borderRadius: 10,
+            padding: "16px 24px",
+            borderRadius: 16,
             border: "1px solid var(--border-bright)",
-            background: "var(--bg-card)",
+            background: "rgba(255,255,255,0.03)",
             color: "var(--text-primary)",
-            fontSize: "0.875rem",
+            fontSize: "1rem",
             outline: "none",
-            minWidth: 200,
-            flex: "1 1 200px",
+            width: "100%",
+            maxWidth: 500,
+            boxShadow: "0 4px 20px rgba(0,0,0,0.2)",
+            transition: "all 0.3s"
           }}
+          onFocus={(e) => e.target.style.borderColor = "#4f8ef7"}
+          onBlur={(e) => e.target.style.borderColor = "var(--border-bright)"}
         />
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {(["auc", "ap", "f1", "rmse"] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setSort(s)}
-              className={`tab-button ${sort === s ? "active" : ""}`}
-            >
-              Sort: {s.toUpperCase()}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 20 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 24 }}>
         {filtered.map((crop, i) => (
           <Link key={crop.crop} href={`/crops/${encodeURIComponent(crop.crop)}`} style={{ textDecoration: "none" }}>
             <div
               className="glass-card"
               style={{
-                padding: 28,
-                borderTop: `3px solid ${crop.color}`,
+                padding: 32,
+                borderTop: `4px solid ${crop.color}`,
                 cursor: "pointer",
+                transition: "all 0.3s"
               }}
+              onMouseEnter={(e) => { e.currentTarget.style.transform = "translateY(-8px)"; e.currentTarget.style.background = "rgba(255,255,255,0.07)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.background = "rgba(255,255,255,0.03)"; }}
             >
-              {/* Header */}
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 24 }}>
                 <div
                   style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 14,
-                    background: `${crop.color}22`,
-                    border: `1px solid ${crop.color}44`,
+                    width: 64,
+                    height: 64,
+                    borderRadius: 18,
+                    background: `${crop.color}20`,
+                    border: `1px solid ${crop.color}40`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: "1.8rem",
+                    fontSize: "2.2rem",
                   }}
                 >
                   {crop.emoji}
                 </div>
-                <div>
-                  <h2 style={{ fontSize: "1.05rem", fontWeight: 700, color: "var(--text-primary)", margin: 0, lineHeight: 1.3 }}>
-                    {crop.crop}
-                  </h2>
-                  <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", margin: 0 }}>
-                    {crop.year_range} · {crop.n_countries} countries
-                  </p>
+                <div style={{ background: "rgba(16, 185, 129, 0.1)", color: "#10b981", padding: "4px 10px", borderRadius: 8, fontSize: "0.75rem", fontWeight: 800 }}>
+                    READY
                 </div>
               </div>
 
-              {/* Metrics grid */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 16 }}>
-                {[
-                  { label: "Test AUC", value: `${(crop.test_auc * 100).toFixed(2)}%`, highlight: true },
-                  { label: "Test AP", value: `${(crop.test_ap * 100).toFixed(2)}%` },
-                  { label: "F1 (opt)", value: `${(crop.f1_at_opt * 100).toFixed(2)}%` },
-                  { label: "MCC", value: crop.mcc_at_opt.toFixed(3) },
-                  { label: "RMSE", value: crop.test_rmse.toFixed(4) },
-                  { label: "MAE", value: crop.test_mae.toFixed(4) },
-                ].map(({ label, value, highlight }) => (
-                  <div
-                    key={label}
-                    style={{
-                      background: "rgba(255,255,255,0.03)",
-                      border: "1px solid var(--border)",
-                      borderRadius: 10,
-                      padding: "10px 12px",
-                    }}
-                  >
-                    <div style={{ fontSize: "0.7rem", color: "var(--text-muted)", marginBottom: 3 }}>{label}</div>
-                    <div
-                      style={{
-                        fontSize: "1rem",
-                        fontWeight: 700,
-                        color: highlight ? crop.color : "var(--text-primary)",
-                      }}
-                    >
-                      {value}
-                    </div>
-                  </div>
-                ))}
+              <h2 style={{ fontSize: "1.4rem", fontWeight: 800, color: "var(--text-primary)", marginBottom: 8 }}>
+                {crop.crop}
+              </h2>
+              
+              <div style={{ display: "flex", gap: 16, marginBottom: 24 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text-muted)", fontSize: "0.85rem" }}>
+                    <Globe size={14} /> 49 Countries
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text-muted)", fontSize: "0.85rem" }}>
+                    <Zap size={14} /> Temporal GNN
+                </div>
               </div>
 
-              {/* Model params */}
-              <div
-                style={{
-                  background: "rgba(255,255,255,0.02)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 10,
-                  padding: "10px 14px",
-                  marginBottom: 14,
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: 8,
-                }}
-              >
-                {[
-                  { label: "Hidden", value: crop.best_params.hidden_dim },
-                  { label: "z-dim", value: crop.best_params.z_dim },
-                  { label: "GAT heads", value: crop.best_params.n_heads_gat },
-                ].map(({ label, value }) => (
-                  <div key={label} style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--text-secondary)" }}>{value}</div>
-                    <div style={{ fontSize: "0.68rem", color: "var(--text-muted)" }}>{label}</div>
-                  </div>
-                ))}
+              <div style={{ padding: "12px 16px", background: "rgba(255,255,255,0.02)", borderRadius: 12, border: "1px solid var(--border)", marginBottom: 24 }}>
+                  <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.5, margin: 0 }}>
+                    Proprietary IVGAE model predicting bilateral link probability and estimated trade volume.
+                  </p>
               </div>
 
-              <div style={{ display: "flex", alignItems: "center", gap: 4, color: crop.color, fontSize: "0.85rem", fontWeight: 600 }}>
-                Full Analysis <ArrowRight size={14} />
+              <div style={{ display: "flex", alignItems: "center", gap: 8, color: crop.color, fontSize: "0.95rem", fontWeight: 800 }}>
+                Launch Console <ArrowRight size={18} />
               </div>
             </div>
           </Link>

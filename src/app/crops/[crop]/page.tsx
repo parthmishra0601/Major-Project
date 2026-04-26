@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { getTradePrediction } from "@/lib/api";
 import {
   CROP_SUMMARIES,
   BASELINE_COMPARISONS,
@@ -28,7 +29,7 @@ import {
   ZAxis,
   Cell,
 } from "recharts";
-import { ArrowLeft, ChevronLeft, ChevronRight, Calculator, Activity, Target, Network } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Calculator, Activity, Target, Network, Zap, TrendingUp, Shield } from "lucide-react";
 
 const MODEL_COLORS: Record<string, string> = {
   Enhanced_IVGAE_TAMA: "#4f8ef7",
@@ -164,6 +165,31 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
   const [activeTab, setActiveTab] = useState<"metrics" | "visuals" | "params" | "baseline">("metrics");
   const [imageIdx, setImageIdx] = useState(0);
 
+  // Prediction State
+  const [predictionYear, setPredictionYear] = useState<number>(2024);
+  const [predictionResult, setPredictionResult] = useState<{ prob: number; volume: number; opportunities: any[]; strategy: string } | null>(null);
+  const [isPredicting, setIsPredicting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handlePredict = async () => {
+    setIsPredicting(true);
+    setError(null);
+    try {
+        const res = await getTradePrediction(predictionYear, crop.crop);
+        setPredictionResult({
+            prob: res.prediction.link_probability,
+            volume: res.prediction.trade_volume,
+            opportunities: res.opportunities || [],
+            strategy: res.strategy || "Strategy Processing..."
+        });
+    } catch (err: any) {
+        console.error("Prediction failed:", err);
+        setError(err.message || "Failed to get prediction");
+    } finally {
+        setIsPredicting(false);
+    }
+  };
+
   const baselineChartData = MODELS.map((m) => ({
     model: m.replace("Enhanced_", "E-"),
     AUC: +((baseline[m]?.auc || 0) * 100).toFixed(2),
@@ -291,504 +317,97 @@ export default function CropDetailPage({ params }: { params: Promise<{ crop: str
           ))}
         </div>
       </div>
-
-      {/* Tabs */}
-      <div style={{ display: "flex", gap: 8, marginBottom: 24, flexWrap: "wrap" }}>
-        {[
-          { key: "metrics", label: "📊 Metrics" },
-          { key: "visuals", label: "🖼️ Visualizations" },
-          { key: "baseline", label: "📈 Baseline Compare" },
-          { key: "params", label: "⚙️ Hyperparameters" },
-        ].map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTab(key as any)}
-            className={`tab-button ${activeTab === key ? "active" : ""}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Tab: Metrics */}
-      {activeTab === "metrics" && (
-        <div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-              gap: 16,
-              marginBottom: 28,
-            }}
-          >
-            {metricCards.map((m) => (
-              <div
-                key={m.label}
-                className="glass-card"
-                style={{ padding: "20px 22px", borderLeft: `3px solid ${m.c}` }}
-              >
-                <div style={{ fontSize: "0.75rem", color: "var(--text-muted)", marginBottom: 6 }}>{m.label}</div>
-                <div style={{ fontSize: "1.5rem", fontWeight: 800, color: m.c, marginBottom: 4 }}>{m.value}</div>
-                <div style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>{m.sub}</div>
-              </div>
-            ))}
-          </div>
-
-          {/* Progress bars */}
-          <div className="glass-card" style={{ padding: 28 }}>
-            <h3 style={{ fontWeight: 700, marginBottom: 20, color: "var(--text-primary)" }}>Performance At a Glance</h3>
-            {[
-              { label: "Test AUC", value: crop.test_auc, color: "#4f8ef7" },
-              { label: "Test AP", value: crop.test_ap, color: "#10b981" },
-              { label: "Val AUC", value: crop.val_auc, color: "#22d3ee" },
-              { label: "F1 (optimised)", value: crop.f1_at_opt, color: "#fb923c" },
-              { label: "MCC (optimised)", value: crop.mcc_at_opt, color: "#8b5cf6" },
-            ].map(({ label, value, color }) => (
-              <div key={label} style={{ marginBottom: 16 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.83rem", marginBottom: 6 }}>
-                  <span style={{ color: "var(--text-secondary)" }}>{label}</span>
-                  <span style={{ fontWeight: 700, color }}>{(value * 100).toFixed(2)}%</span>
-                </div>
-                <div className="progress-bar-container" style={{ height: 8 }}>
-                  <div
-                    className="progress-bar-fill"
-                    style={{ width: `${value * 100}%`, background: `linear-gradient(90deg, ${color}88, ${color})` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Visuals */}
-      {activeTab === "visuals" && (
-        <div>
-          {/* Tabs for image type */}
-          <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" }}>
-            {IMAGE_TYPES.map((t, idx) => (
-              <button
-                key={t.key}
-                onClick={() => setImageIdx(idx)}
-                className={`tab-button ${imageIdx === idx ? "active" : ""}`}
-                style={{ fontSize: "0.78rem" }}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="glass-card" style={{ padding: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-              <div>
-                <h3 style={{ fontWeight: 800, color: "var(--text-primary)", fontSize: "1.2rem", display: "flex", alignItems: "center", gap: 8 }}>
-                  {imageType.key.includes("history") ? <Activity size={20} color={crop.color} /> 
-                  : imageType.key.includes("roc") ? <Target size={20} color="#4f8ef7" /> 
-                  : imageType.key.includes("pr") ? <Target size={20} color="#10b981" /> 
-                  : imageType.key.includes("score") ? <Activity size={20} color="#f43f5e" />
-                  : imageType.key.includes("network") ? <Network size={20} color="#22d3ee" />
-                  : <Calculator size={20} color="#f59e0b" />}
-                  {imageType.label}
-                </h3>
-                <p style={{ color: "var(--text-secondary)", fontSize: "0.85rem", marginTop: 4 }}>
-                  Dynamic algorithmic representation based on final Test Evaluation metrics.
-                </p>
-              </div>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button
-                  onClick={() => setImageIdx((i) => Math.max(0, i - 1))}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-bright)", borderRadius: 8, padding: "8px 12px", cursor: "pointer", color: "var(--text-primary)", transition: "all 0.2s" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.1)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <button
-                  onClick={() => setImageIdx((i) => Math.min(IMAGE_TYPES.length - 1, i + 1))}
-                  style={{ background: "rgba(255,255,255,0.05)", border: "1px solid var(--border-bright)", borderRadius: 8, padding: "8px 12px", cursor: "pointer", color: "var(--text-primary)", transition: "all 0.2s" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.1)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.05)")}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-
-            <div style={{ position: "relative", minHeight: 400, background: "rgba(0,0,0,0.15)", border: "1px solid var(--border)", borderRadius: 16, overflow: "hidden", padding: "20px 0" }}>
-              
-              {/* Dynamic Render based on select type */}
-              {imageType.key === "training_curves_detailed" && (
-                <ResponsiveContainer width="100%" height={360}>
-                  <LineChart data={historyData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                    <XAxis dataKey="Epoch" tick={{ fill: "var(--text-muted)", fontSize: 11 }} />
-                    <YAxis yAxisId="left" tick={{ fill: "var(--text-muted)", fontSize: 11 }} />
-                    <YAxis yAxisId="right" orientation="right" domain={[50, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Legend wrapperStyle={{ paddingTop: 20 }} />
-                    <Line yAxisId="left" type="monotone" dataKey="TrainLoss" name="Training Loss" stroke="#f43f5e" strokeWidth={3} dot={false} activeDot={{ r: 6 }} />
-                    <Line yAxisId="left" type="monotone" dataKey="ValLoss" name="Validation Loss" stroke="#f59e0b" strokeWidth={3} dot={false} activeDot={{ r: 6 }} />
-                    <Line yAxisId="right" type="monotone" dataKey="ValAUC" name="Validation AUC" stroke="#4f8ef7" strokeWidth={3} dot={false} activeDot={{ r: 6 }} />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-
-              {imageType.key === "roc_pr_curves" && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, height: "100%", padding: "0 10px" }}>
-                  <div style={{ background: "rgba(0,0,0,0.15)", borderRadius: 12, padding: 12 }}>
-                    <h4 style={{ textAlign: "center", fontSize: "0.85rem", color: "var(--text-primary)", marginBottom: 8 }}>Receiver Operating Characteristic (ROC)</h4>
-                    <ResponsiveContainer width="100%" height={280}>
-                      <AreaChart data={rocData} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                        <XAxis dataKey="FPR" type="number" domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                        <YAxis type="number" domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Area type="monotone" dataKey="TPR" name="TPR" stroke="#4f8ef7" strokeWidth={3} fillOpacity={0.15} fill="#4f8ef7" />
-                        <Line type="linear" dataKey="FPR" name="Random Classifier" stroke="rgba(255,255,255,0.3)" strokeDasharray="5 5" strokeWidth={2} dot={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                    <div style={{ textAlign: "center", fontSize: "0.75rem", color: "var(--text-muted)" }}>Area Under Curve (AUC): {(crop.test_auc * 100).toFixed(2)}%</div>
-                  </div>
-
-                  <div style={{ background: "rgba(0,0,0,0.15)", borderRadius: 12, padding: 12 }}>
-                    <h4 style={{ textAlign: "center", fontSize: "0.85rem", color: "var(--text-primary)", marginBottom: 8 }}>Precision-Recall Curve (PR)</h4>
-                    <ResponsiveContainer width="100%" height={280}>
-                      <AreaChart data={prData} margin={{ top: 10, right: 10, left: -20, bottom: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
-                        <XAxis dataKey="Recall" type="number" domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                        <YAxis type="number" domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Area type="monotone" dataKey="Precision" name="Precision" stroke="#10b981" strokeWidth={3} fillOpacity={0.15} fill="#10b981" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                    <div style={{ textAlign: "center", fontSize: "0.75rem", color: "var(--text-muted)" }}>Average Precision (AP): {(crop.test_ap * 100).toFixed(2)}%</div>
-                  </div>
-                </div>
-              )}
-
-              {imageType.key === "confusion_matrix" && (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", width: "100%", gap: 20 }}>
-                  <h4 style={{ color: "var(--text-secondary)", fontWeight: 600 }}>Algorithmically Computed Confusion Matrix</h4>
-                  <div style={{ display: "grid", gridTemplateColumns: "100px 1fr", gap: 8, alignItems: "center" }}>
-                    <div />
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, textAlign: "center", color: "var(--text-muted)", fontSize: "0.85rem" }}>
-                      <div>Predicted POSITIVE</div>
-                      <div>Predicted NEGATIVE</div>
-                    </div>
-                    
-                    <div style={{ transform: "rotate(-90deg)", color: "var(--text-muted)", fontSize: "0.85rem", whiteSpace: "nowrap", textAlign: "center" }}>
-                      Actual Label
-                    </div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-                      
-                      {/* True Positive */}
-                      <div className="glass-card" style={{ background: "rgba(16, 185, 129, 0.1)", border: "1px solid rgba(16, 185, 129, 0.3)", padding: 30, textAlign: "center", borderRadius: 16 }}>
-                        <div style={{ fontSize: "2.5rem", fontWeight: 800, color: "#10b981" }}>{cm.TP.toLocaleString()}</div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: 4, fontWeight: 700 }}>True Positive (TP)</div>
-                      </div>
-
-                      {/* False Negative */}
-                      <div className="glass-card" style={{ background: "rgba(244, 63, 94, 0.05)", border: "1px solid rgba(244, 63, 94, 0.2)", padding: 30, textAlign: "center", borderRadius: 16 }}>
-                        <div style={{ fontSize: "2.5rem", fontWeight: 800, color: "var(--text-primary)" }}>{cm.FN.toLocaleString()}</div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: 4, fontWeight: 700 }}>False Negative (FN)</div>
-                      </div>
-
-                      {/* False Positive */}
-                      <div className="glass-card" style={{ background: "rgba(244, 63, 94, 0.05)", border: "1px solid rgba(244, 63, 94, 0.2)", padding: 30, textAlign: "center", borderRadius: 16 }}>
-                        <div style={{ fontSize: "2.5rem", fontWeight: 800, color: "var(--text-primary)" }}>{cm.FP.toLocaleString()}</div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: 4, fontWeight: 700 }}>False Positive (FP)</div>
-                      </div>
-
-                      {/* True Negative */}
-                      <div className="glass-card" style={{ background: "rgba(79, 142, 247, 0.1)", border: "1px solid rgba(79, 142, 247, 0.3)", padding: 30, textAlign: "center", borderRadius: 16 }}>
-                        <div style={{ fontSize: "2.5rem", fontWeight: 800, color: "#4f8ef7" }}>{cm.TN.toLocaleString()}</div>
-                        <div style={{ fontSize: "0.8rem", color: "var(--text-secondary)", marginTop: 4, fontWeight: 700 }}>True Negative (TN)</div>
-                      </div>
-
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 24, marginTop: 12, background: "rgba(255,255,255,0.03)", padding: "10px 24px", borderRadius: 999 }}>
-                    <div style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>Threshold: <strong style={{ color: "var(--accent-primary)" }}>{crop.threshold_optimised.toFixed(4)}</strong></div>
-                    <div style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>Precision: <strong style={{ color: "#10b981" }}>{(crop.test_ap * 100).toFixed(1)}%</strong></div>
-                    <div style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>F1 Score: <strong style={{ color: "#fb923c" }}>{(crop.f1_at_opt * 100).toFixed(1)}%</strong></div>
-                  </div>
-                </div>
-              )}
-              
-              {imageType.key === "score_distribution" && (
-                <div style={{ height: "100%", width: "100%", padding: "0 20px" }}>
-                  <h4 style={{ textAlign: "center", fontSize: "0.9rem", color: "var(--text-secondary)", marginBottom: 16 }}>Class Probability Separation</h4>
-                  <ResponsiveContainer width="100%" height={320}>
-                    <AreaChart data={scoreData} margin={{ top: 10, right: 30, left: 0, bottom: 10 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                      <XAxis dataKey="Score" type="number" domain={[0, 1]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} label={{ value: "Predicted Probability", position: "insideBottom", offset: -5, fill: "var(--text-secondary)", fontSize: 12 }} />
-                      <YAxis hide />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Area type="monotone" dataKey="Negative" name="Actual Negative Class" stroke="#f43f5e" strokeWidth={2} fill="#f43f5e" fillOpacity={0.4} />
-                      <Area type="monotone" dataKey="Positive" name="Actual Positive Class" stroke="#10b981" strokeWidth={2} fill="#10b981" fillOpacity={0.6} />
-                      {/* Vertical line for threshold */}
-                      <Line dataKey="Score" stroke="none" /> 
-                      <Legend wrapperStyle={{ paddingTop: 10 }} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                  <div style={{ position: "absolute", left: `${crop.threshold_optimised * 100}%`, top: 40, bottom: 60, width: 2, background: "rgba(255,255,255,0.5)", borderLeft: "2px dashed var(--accent-primary)", zIndex: 10, pointerEvents: "none" }} />
-                  <div style={{ position: "absolute", left: `${crop.threshold_optimised * 100}%`, top: 20, transform: "translateX(-50%)", background: "var(--accent-primary)", color: "white", padding: "4px 8px", borderRadius: 4, fontSize: "0.75rem", fontWeight: 700, pointerEvents: "none" }}>
-                    Threshold: {crop.threshold_optimised.toFixed(3)}
-                  </div>
-                </div>
-              )}
-
-              {imageType.key === "predicted_network" && (
-                <div style={{ position: "relative", height: 360, width: "100%", overflow: "hidden" }}>
-                  <svg width="100%" height="100%" style={{ strokeWidth: 1.5 }}>
-                    {networkData.links.map((link, i) => (
-                      <line 
-                        key={i} 
-                        x1={`${link.source.x}%`} 
-                        y1={`${link.source.y}%`} 
-                        x2={`${link.target.x}%`} 
-                        y2={`${link.target.y}%`} 
-                        stroke={`rgba(79, 142, 247, ${link.prob * 0.8})`} 
-                      />
-                    ))}
-                    {networkData.nodes.map((node, i) => (
-                      <circle 
-                        key={i} 
-                        cx={`${node.x}%`} 
-                        cy={`${node.y}%`} 
-                        r={Math.max(4, node.size * 0.2)} 
-                        fill={crop.color} 
-                        stroke="#fff" 
-                        strokeWidth={1} 
-                        opacity={0.9} 
-                      />
-                    ))}
-                  </svg>
-                  <div style={{ position: "absolute", bottom: 10, left: "50%", transform: "translateX(-50%)", background: "rgba(0,0,0,0.6)", padding: "6px 16px", borderRadius: 20, fontSize: "0.75rem", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
-                    Algorithmic sample of high-probability trade links. Colors represent connection intensity.
-                  </div>
-                </div>
-              )}
-
-              {imageType.key === "baseline_auc" && (
-                <div style={{ padding: "0 20px" }}>
-                  <ResponsiveContainer width="100%" height={360}>
-                    <BarChart data={baselineChartData} margin={{ top: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                      <XAxis dataKey="model" tick={{ fill: "var(--text-secondary)", fontSize: 11 }} />
-                      <YAxis domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="AUC" fill="#4f8ef7" radius={[4, 4, 0, 0]}>
-                        {baselineChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(79,142,247,0.4)"} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-
-              {imageType.key === "baseline_ap" && (
-                <div style={{ padding: "0 20px" }}>
-                  <ResponsiveContainer width="100%" height={360}>
-                    <BarChart data={baselineChartData} margin={{ top: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                      <XAxis dataKey="model" tick={{ fill: "var(--text-secondary)", fontSize: 11 }} />
-                      <YAxis domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="AP" fill="#10b981" radius={[4, 4, 0, 0]}>
-                        {baselineChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(16,185,129,0.4)"} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-
-              {imageType.key === "baseline_f1" && (
-                <div style={{ padding: "0 20px" }}>
-                  <ResponsiveContainer width="100%" height={360}>
-                    <BarChart data={baselineChartData} margin={{ top: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                      <XAxis dataKey="model" tick={{ fill: "var(--text-secondary)", fontSize: 11 }} />
-                      <YAxis domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                      <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="F1" fill="#f59e0b" radius={[4, 4, 0, 0]}>
-                        {baselineChartData.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.model.includes("E-") ? crop.color : "rgba(245,158,11,0.4)"} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-              
-              {/* Fallback for other non-mapped keys in IMAGE_TYPES */}
-              {!["training_curves_detailed", "roc_pr_curves", "confusion_matrix", "score_distribution", "predicted_network", "baseline_auc", "baseline_ap", "baseline_f1"].includes(imageType.key) && (
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 360, color: "var(--text-muted)", flexDirection: "column", gap: 12 }}>
-                  <Activity size={48} opacity={0.2} />
-                  <p>Dynamic visualization for {imageType.label} is currently in rendering pipeline.</p>
-                </div>
-              )}
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16 }}>
-              <p style={{ fontSize: "0.82rem", color: "var(--text-muted)" }}>
-                Figure {imageIdx + 1} of {IMAGE_TYPES.length}
-              </p>
-              <div style={{ display: "flex", gap: 6 }}>
-                {IMAGE_TYPES.map((_, i) => (
-                  <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: i === imageIdx ? crop.color : "var(--border-bright)", transition: "all 0.3s" }} />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Baseline */}
-      {activeTab === "baseline" && (
-        <div>
-          <div className="glass-card" style={{ padding: 28, marginBottom: 20 }}>
-            <h3 style={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 20 }}>
-              AUC Comparison vs Baselines
+      {/* Live Prediction Card */}
+      <div className="glass-card" style={{ padding: 40, borderLeft: `6px solid ${crop.color}`, boxShadow: "0 20px 50px rgba(0,0,0,0.3)" }}>
+        <div style={{ marginBottom: 32 }}>
+            <h3 style={{ fontWeight: 800, color: "var(--text-primary)", fontSize: "1.5rem", marginBottom: 12, display: "flex", alignItems: "center", gap: 12 }}>
+                <Zap size={28} color={crop.color} fill={crop.color} /> ML Temporal Prediction
             </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={baselineChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="model" tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
-                <YAxis domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="AUC" fill="#4f8ef7" radius={[4,4,0,0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="glass-card" style={{ padding: 28, marginBottom: 20 }}>
-            <h3 style={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 20 }}>
-              Multi-Metric Baseline Comparison
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={baselineChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="model" tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
-                <YAxis domain={[0, 100]} tick={{ fill: "var(--text-muted)", fontSize: 11 }} unit="%" />
-                <Tooltip content={<CustomTooltip />} />
-                <Legend wrapperStyle={{ fontSize: "0.8rem", color: "var(--text-secondary)" }} />
-                <Bar dataKey="AUC" fill="#4f8ef7" radius={[2,2,0,0]} />
-                <Bar dataKey="AP" fill="#10b981" radius={[2,2,0,0]} />
-                <Bar dataKey="F1" fill="#f59e0b" radius={[2,2,0,0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          {/* Table */}
-          <div className="glass-card" style={{ padding: 24, overflowX: "auto" }}>
-            <h3 style={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 16 }}>Detailed Baseline Table</h3>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.82rem" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid var(--border-bright)" }}>
-                  {["Model", "AUC", "AP", "RMSE", "MAE", "F1 @0.5", "MCC"].map((h) => (
-                    <th key={h} style={{ padding: "10px 14px", textAlign: "left", color: "var(--text-muted)", fontWeight: 600 }}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {MODELS.map((m) => {
-                  const b = baseline[m];
-                  const isOurs = m === "Enhanced_IVGAE_TAMA";
-                  return (
-                    <tr
-                      key={m}
-                      style={{
-                        borderBottom: "1px solid var(--border)",
-                        background: isOurs ? "rgba(79,142,247,0.05)" : "transparent",
-                      }}
-                    >
-                      <td style={{ padding: "10px 14px", fontWeight: isOurs ? 700 : 500, color: MODEL_COLORS[m] }}>
-                        {isOurs ? "★ " : ""}{m.replace("Enhanced_", "")}
-                      </td>
-                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)" }}>{(b?.auc * 100).toFixed(2)}%</td>
-                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)" }}>{(b?.ap * 100).toFixed(2)}%</td>
-                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)" }}>{b?.rmse.toFixed(4)}</td>
-                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)" }}>{b?.mae.toFixed(4)}</td>
-                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)" }}>{(b?.f1_05 * 100).toFixed(2)}%</td>
-                      <td style={{ padding: "10px 14px", color: "var(--text-secondary)" }}>{b?.mcc.toFixed(4)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Params */}
-      {activeTab === "params" && (
-        <div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
-              gap: 16,
-              marginBottom: 24,
-            }}
-          >
-            {Object.entries(crop.best_params).map(([key, val]) => (
-              <div
-                key={key}
-                className="glass-card"
-                style={{ padding: "18px 22px" }}
-              >
-                <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: 6, fontFamily: "monospace" }}>
-                  {key}
-                </div>
-                <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--accent-primary)", fontFamily: "monospace" }}>
-                  {typeof val === "number" ? (val < 0.001 ? val.toExponential(3) : val.toFixed(6)) : val}
-                </div>
-              </div>
-            ))}
-            <div className="glass-card" style={{ padding: "18px 22px" }}>
-              <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: 6 }}>window_size</div>
-              <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--accent-primary)", fontFamily: "monospace" }}>{crop.window_size}</div>
-            </div>
-            <div className="glass-card" style={{ padding: "18px 22px" }}>
-              <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginBottom: 6 }}>epochs</div>
-              <div style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--accent-primary)", fontFamily: "monospace" }}>{crop.epochs}</div>
-            </div>
-          </div>
-
-          {/* Bar chart of param values (normalized) */}
-          <div className="glass-card" style={{ padding: 28 }}>
-            <h3 style={{ fontWeight: 700, color: "var(--text-primary)", marginBottom: 20 }}>Hyperparameter Values</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart
-                data={[
-                  { p: "hidden_dim", v: crop.best_params.hidden_dim },
-                  { p: "z_dim", v: crop.best_params.z_dim },
-                  { p: "n_heads_gat", v: crop.best_params.n_heads_gat * 10 },
-                  { p: "n_heads_attn", v: crop.best_params.n_heads_attn * 10 },
-                  { p: "dropout×100", v: crop.best_params.dropout * 100 },
-                  { p: "alpha×100", v: crop.best_params.alpha * 100 },
-                  { p: "beta×100", v: crop.best_params.beta * 100 },
-                ]}
-              >
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="p" tick={{ fill: "var(--text-muted)", fontSize: 10 }} />
-                <YAxis tick={{ fill: "var(--text-muted)", fontSize: 11 }} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="v" fill={crop.color} radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            <p style={{ fontSize: "0.72rem", color: "var(--text-muted)", marginTop: 8 }}>
-              * n_heads values ×10, dropout/alpha/beta ×100 for visualization scale.
+            <p style={{ color: "var(--text-secondary)", fontSize: "1rem", lineHeight: 1.6, maxWidth: 800 }}>
+                This interface performs live inference using the <strong>Enhanced IVGAE-TAMA</strong> model. 
+                By analyzing the previous 4 years of trade, production, and climate data, the model predicts the likelihood of trade links and estimated volumes for your target year.
             </p>
-          </div>
         </div>
-      )}
+
+        <div style={{ display: "flex", gap: 24, alignItems: "flex-end", flexWrap: "wrap", background: "rgba(255,255,255,0.03)", padding: 32, borderRadius: 20, border: "1px solid var(--border)" }}>
+            <div style={{ flex: 1, minWidth: 280 }}>
+                <label style={{ fontSize: "0.85rem", color: "var(--text-muted)", display: "block", marginBottom: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.05em" }}>Target Prediction Year</label>
+                <input 
+                    type="number" 
+                    value={predictionYear} 
+                    onChange={(e) => setPredictionYear(parseInt(e.target.value) || 0)}
+                    style={{ background: "rgba(0,0,0,0.2)", border: "1px solid var(--border-bright)", borderRadius: 12, padding: "14px 20px", width: "100%", color: "white", fontSize: "1.1rem", fontWeight: 600 }}
+                />
+            </div>
+            <button 
+                onClick={handlePredict}
+                disabled={isPredicting}
+                style={{ 
+                    background: isPredicting ? "var(--border)" : `linear-gradient(135deg, ${crop.color}, ${crop.color}cc)`, 
+                    color: "white", 
+                    border: "none", 
+                    borderRadius: 12, 
+                    padding: "16px 40px", 
+                    fontWeight: 800, 
+                    fontSize: "1rem",
+                    cursor: isPredicting ? "wait" : "pointer",
+                    boxShadow: `0 10px 25px ${crop.color}44`,
+                    transition: "transform 0.2s, box-shadow 0.2s"
+                }}
+                onMouseEnter={(e) => !isPredicting && (e.currentTarget.style.transform = "translateY(-2px)")}
+                onMouseLeave={(e) => !isPredicting && (e.currentTarget.style.transform = "translateY(0)")}
+            >
+                {isPredicting ? (
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <div className="spinner" style={{ width: 18, height: 18, border: "3px solid rgba(255,255,255,0.3)", borderTopColor: "white", borderRadius: "50%", animation: "spin 1s linear infinite" }} />
+                        Analyzing Data...
+                    </div>
+                ) : "Run Model Inference"}
+            </button>
+        </div>
+
+        {predictionResult ? (
+            <div style={{ marginTop: 40, animation: "fadeInUp 0.6s cubic-bezier(0.22, 1, 0.36, 1)" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
+                    <div className="glass-card" style={{ padding: 32, background: "rgba(16, 185, 129, 0.05)", border: "1px solid rgba(16, 185, 129, 0.2)" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(16, 185, 129, 0.1)", display: "flex", alignItems: "center", justifyCenter: "center" }}>
+                                <Target size={20} color="#10b981" />
+                            </div>
+                            <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Link Existence Probability</span>
+                        </div>
+                        <div style={{ fontSize: "3rem", fontWeight: 900, color: "#10b981", letterSpacing: "-0.02em" }}>{(predictionResult.prob * 100).toFixed(2)}%</div>
+                        <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginTop: 8 }}>Confidence score for the appearance of new trade connections.</p>
+                    </div>
+                    <div className="glass-card" style={{ padding: 32, background: "rgba(79, 142, 247, 0.05)", border: "1px solid rgba(79, 142, 247, 0.2)" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+                            <div style={{ width: 40, height: 40, borderRadius: 10, background: "rgba(79, 142, 247, 0.1)", display: "flex", alignItems: "center", justifyCenter: "center" }}>
+                                <Activity size={20} color="#4f8ef7" />
+                            </div>
+                            <span style={{ fontSize: "0.85rem", color: "var(--text-muted)", fontWeight: 600, textTransform: "uppercase" }}>Predicted Trade Volume</span>
+                        </div>
+                        <div style={{ fontSize: "3rem", fontWeight: 900, color: "#4f8ef7", letterSpacing: "-0.02em" }}>{predictionResult.vol} <span style={{ fontSize: "1rem", fontWeight: 500, color: "var(--text-muted)" }}>tonnes</span></div>
+                        <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginTop: 8 }}>Estimated throughput based on node regression features.</p>
+                    </div>
+                </div>
+
+
+
+
+                <div style={{ marginTop: 24, padding: 20, background: "rgba(255,255,255,0.02)", borderRadius: 16, border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 12 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981", boxShadow: "0 0 10px #10b981" }} />
+                    <span style={{ fontSize: "0.85rem", color: "var(--text-muted)" }}>Model Version: <strong>Enhanced IVGAE-TAMA v6.1</strong> · Inference Device: <strong>Cloud GPU</strong></span>
+                </div>
+            </div>
+        ) : (
+            <div style={{ marginTop: 40, textAlign: "center", padding: "60px 0", border: "2px dashed var(--border)", borderRadius: 24 }}>
+                <div style={{ opacity: 0.2, marginBottom: 16 }}>
+                    <Calculator size={64} />
+                </div>
+                <p style={{ color: "var(--text-muted)", fontSize: "1.1rem" }}>Select a year and click "Run Model Inference" to begin prediction.</p>
+            </div>
+        )}
+      </div>
     </div>
   );
 }

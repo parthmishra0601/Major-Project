@@ -1,37 +1,19 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
-import { Menu, X, Brain, BarChart2, BookOpen, Home, LogIn, LogOut } from "lucide-react";
-
+import { useState } from "react";
+import { Menu, X, Home, Shield, Zap, Activity } from "lucide-react";
 const NAV_LINKS = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/overview", label: "Overview", icon: BarChart2 },
-  { href: "/crops", label: "Crop Analysis", icon: Brain },
-  { href: "/model", label: "Model Architecture", icon: BookOpen },
+  { href: "/overview", label: "Resilience Hub", icon: Shield },
+  { href: "/crops", label: "Inference Console", icon: Zap },
+  { href: "/simulator", label: "Link Simulator", icon: Activity },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isAuth, setIsAuth] = useState(false);
-
-  useEffect(() => {
-    const checkAuth = () => {
-      setIsAuth(!!localStorage.getItem("agrigraph_token"));
-    };
-    checkAuth();
-    window.addEventListener("auth-change", checkAuth);
-    return () => window.removeEventListener("auth-change", checkAuth);
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem("agrigraph_token");
-    setIsAuth(false);
-    window.dispatchEvent(new Event("auth-change"));
-    router.push("/login");
-  };
 
   return (
     <nav
@@ -101,32 +83,6 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            
-            <div style={{ width: 1, height: 24, background: "var(--border)", margin: "0 8px" }} />
-            
-            {isAuth ? (
-              <button 
-                onClick={handleLogout}
-                style={{
-                  display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 8,
-                  background: "rgba(244, 63, 94, 0.1)", color: "#f43f5e", border: "1px solid rgba(244, 63, 94, 0.2)",
-                  fontWeight: 600, fontSize: "0.85rem", cursor: "pointer", transition: "all 0.2s"
-                }}
-              >
-                <LogOut size={14} /> Logout
-              </button>
-            ) : (
-              <Link 
-                href="/login"
-                style={{
-                  display: "flex", alignItems: "center", gap: 6, padding: "8px 16px", borderRadius: 8,
-                  background: "linear-gradient(135deg, #4f8ef7, #7c3aed)", color: "white", textDecoration: "none",
-                  fontWeight: 600, fontSize: "0.85rem", transition: "all 0.2s", boxShadow: "0 4px 12px rgba(79,142,247,0.2)"
-                }}
-              >
-                <LogIn size={14} /> Sign In
-              </Link>
-            )}
           </div>
 
           {/* Mobile hamburger */}

@@ -15,3 +15,7 @@ env/
 .idea/
 .vscode/
 *.log
+
+# Large data files and weights
+*.csv
+*.pt

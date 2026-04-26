@@ -1,0 +1,10 @@
+torch
+torchvision
+fastapi
+uvicorn
+pandas
+numpy
+scikit-learn
+pydantic
+python-multipart
+python-dotenv
